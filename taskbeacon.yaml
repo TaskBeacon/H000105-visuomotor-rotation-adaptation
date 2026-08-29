@@ -1,0 +1,23 @@
+id: H000105
+slug: visuomotor-rotation-adaptation
+title: Visuomotor Rotation Adaptation
+acquisition: behavior
+variant: html
+cognitive_domain:
+  - motor-learning
+  - visuomotor-adaptation
+  - sensorimotor-transformation
+maturity: draft
+version:
+  release_tag: v0.1.0
+contracts:
+  taps: v0.2.0
+runtime:
+  profile: web
+evidence:
+  - https://doi.org/10.1038/s41562-023-01798-0
+  - https://doi.org/10.1523/JNEUROSCI.3619-13.2014
+  - https://doi.org/10.1523/JNEUROSCI.5061-14.2015
+  - https://doi.org/10.1523/JNEUROSCI.3869-14.2015
+maintainer:
+  - TaskBeacon

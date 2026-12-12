@@ -141,21 +141,21 @@ export function analyzeReachRow(
     .filter((row) => row.analysis_phase === "baseline" && row.outlier !== true)
     .map((row) => row.compensation_angle_deg));
   if (phase === "baseline" && !outlier && compensation !== null) baselineValues.push(compensation);
-  const baselineBias = mean(baselineValues) ?? 0;
+  const baselineBias = mean(baselineValues);
   return {
     hand_error_deg: handError,
     compensation_angle_deg: compensation,
     baseline_bias_deg: baselineBias,
-    baseline_corrected_angle_deg: compensation === null ? null : compensation - baselineBias,
+    baseline_corrected_angle_deg: outlier || compensation === null || baselineBias === null ? null : compensation - baselineBias,
     outlier
   };
 }
 
 export function summarizePhases(rows: ReducedTrialRow[], window = 10) {
   const valid = rows.filter((row) => row.outlier !== true);
-  const adaptation = valid.filter((row) => row.analysis_phase === "adaptation");
+  const adaptation = rows.filter((row) => row.analysis_phase === "adaptation");
   const aftereffect = valid.filter((row) => row.analysis_phase === "aftereffect");
-  const average = (group: ReducedTrialRow[]) => mean(numbers(group.map((row) => row.baseline_corrected_angle_deg)));
+  const average = (group: ReducedTrialRow[]) => mean(numbers(group.filter((row) => row.outlier !== true).map((row) => row.baseline_corrected_angle_deg)));
   const width = Math.max(1, Number(window));
   return {
     trial_count: rows.length,
@@ -179,4 +179,3 @@ export function formatSummary(rows: ReducedTrialRow[], window = 10): Record<stri
     aftereffect: angle(summary.aftereffect_deg)
   };
 }
-

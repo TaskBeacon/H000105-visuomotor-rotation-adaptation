@@ -80,7 +80,8 @@ export function runTrial(
   });
 
   trial.finalize((snapshot, runtime, helpers) => {
-    const state = snapshot.units.reach ?? {};
+    const state = snapshot.units.reach;
+    if (!state) return;
     const completed = state.completed === true;
     const current: Record<string, unknown> = {
       ...condition,
@@ -104,7 +105,7 @@ export function runTrial(
       trajectory_display: state.display_positions ?? [],
       sample_times: state.sample_times ?? [],
       sample_count: Number(state.sample_count ?? 0),
-      outcome: completed ? "complete" : "timeout",
+      outcome: completed ? "complete" : "too_slow",
       response_correct: completed
     })) helpers.setTrialState(key, value);
   });

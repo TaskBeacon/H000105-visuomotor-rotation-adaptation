@@ -21,3 +21,11 @@ From `TaskBeacon/psyflow-web`, generate the task manifest and start Vite, then s
 ## Canonical alignment
 
 See [`references/alignment_audit.md`](references/alignment_audit.md) for the parity matrix and [`references/transfer_notes.md`](references/transfer_notes.md) for the transfer boundary.
+
+## Analysis and run identification
+
+Rows include `subject_id`, `run_mode`, `synthetic_fixture` and `schedule_seed` (the plan seed used with the participant ID). Analyse only complete 90-reach human sessions passing both checks. The comprehension answer is A and the attention answer is B. A wrong answer or a 30-second timeout stops further reaches. Keep prior runs with the perturbation named in the introduction separate when evaluating awareness.
+
+Early and late windows retain the original adaptation trial positions 1–10 and 45–54. Exclusions do not draw in neighbouring trials. Invalid rows retain raw observations but have no corrected value. A missing valid baseline or an empty window produces a missing estimate. Native baseline rows use the full baseline mean, browser baseline rows use the running mean. Both use the completed baseline for subsequent phases. In no-feedback trials the display coordinates express geometry only, not a visible cursor.
+
+The runner's `preview_mode=demo` gives two reaches per phase and an attention check after the first reach. Demo rows are marked synthetic and excluded from scientific analysis. A failed attention check may leave partial baseline rows in the browser export. Discard that session.

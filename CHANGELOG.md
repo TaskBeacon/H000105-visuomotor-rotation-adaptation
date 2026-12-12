@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+- Stop reaches after failed checks, separate the six-reach demo and remove advance rotation cues.
+- Export participant, run mode, fixture status and plan seed. Preserve fixed adaptation windows and missing baseline estimates.
+
 ## [0.1.0] - 2026-08-29
 
 ### Added

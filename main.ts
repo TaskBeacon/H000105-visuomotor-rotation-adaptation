@@ -73,6 +73,7 @@ function checkScreen(
   stimBank: StimBank,
   id: "comprehension_check" | "attention_check",
   correctKey: "a" | "b",
+  onFailure: () => void,
   trialIndex: number,
   settings: SettingsView
 ): CompiledTrial {
@@ -88,8 +89,11 @@ function checkScreen(
     duration: Number(settings.check_deadline),
     correct_keys: [correctKey],
     onset_trigger: triggers[id],
-    response_trigger: { [correctKey]: triggers.check_correct },
+    response_trigger: { a: triggers.check_failed, b: triggers.check_failed, [correctKey]: triggers.check_correct },
     timeout_trigger: triggers.check_failed
+  });
+  trial.finalize((snapshot) => {
+    if (snapshot.units[id] && snapshot.units[id].response !== correctKey) onFailure();
   });
   return trial.build();
 }
@@ -100,6 +104,9 @@ export function buildTrials(
   subjectData: Record<string, string | number>
 ): CompiledTrial[] {
   reset_trial_counter();
+  const demo = subjectData.preview_mode === "demo";
+  let failed = false;
+  const onFailure = () => { failed = true; };
   const triggers = triggerMap(settings);
   const assignment = participantAssignment(
     subjectData.subject_id ?? "web105",
@@ -110,28 +117,33 @@ export function buildTrials(
   const plans = generateReachSpecs({
     ...assignment,
     target_distance: Number(settings.target_distance_deg),
-    baseline_trials: Number(settings.baseline_trials),
-    adaptation_trials: Number(settings.adaptation_trials),
-    aftereffect_trials: Number(settings.aftereffect_trials)
+    baseline_trials: demo ? 2 : Number(settings.baseline_trials),
+    adaptation_trials: demo ? 2 : Number(settings.adaptation_trials),
+    aftereffect_trials: demo ? 2 : Number(settings.aftereffect_trials)
   });
   const trials: CompiledTrial[] = [
     signalStage(stimBank, "experiment_start", triggers.experiment_start, -10),
-    waitScreen(stimBank, "instruction", -9, "instruction"),
-    checkScreen(stimBank, "comprehension_check", "a", -8, settings)
+    waitScreen(stimBank, "instruction", -9, demo ? "demo_instruction" : "instruction"),
+    checkScreen(stimBank, "comprehension_check", "a", onFailure, -8, settings)
   ];
   let trialIndex = 0;
   const addReach = (spec: ReachSpec, blockId: string, blockIndex: number) => {
     const trial = new TrialBuilder({
       trial_id: next_trial_id(), block_id: blockId, trial_index: trialIndex++, condition: spec.condition_id
     });
+    trial.omitIfEmpty();
+    trial.setTrialState("subject_id", String(subjectData.subject_id ?? "web105"));
+    trial.setTrialState("run_mode", demo ? "demo" : "human");
+    trial.setTrialState("synthetic_fixture", demo);
+    trial.setTrialState("schedule_seed", Number(settings.plan_seed));
     runTrial(trial, spec, { settings, stimBank, block_id: blockId, block_idx: blockIndex });
     trials.push(trial.build());
   };
 
   trials.push(signalStage(stimBank, "baseline_start", triggers.baseline_start, trialIndex++));
-  const attentionAfter = Math.min(Number(settings.attention_check_after_trial), plans.baseline.length);
+  const attentionAfter = demo ? 1 : Math.min(Number(settings.attention_check_after_trial), plans.baseline.length);
   plans.baseline.slice(0, attentionAfter).forEach((spec) => addReach(spec, "baseline", 0));
-  trials.push(checkScreen(stimBank, "attention_check", "b", trialIndex++, settings));
+  trials.push(checkScreen(stimBank, "attention_check", "b", onFailure, trialIndex++, settings));
   plans.baseline.slice(attentionAfter).forEach((spec) => addReach(spec, "baseline", 0));
   trials.push(signalStage(stimBank, "baseline_end", triggers.baseline_end, trialIndex++));
 
@@ -150,10 +162,22 @@ export function buildTrials(
   trials.push(
     signalStage(stimBank, "aftereffect_end", triggers.aftereffect_end, trialIndex++),
     waitScreen(stimBank, "good_bye", trialIndex++, (rows) =>
-      stimBank.get_and_format("good_bye", formatSummary(rows, Number(settings.analysis_window))) as StimSpec
-    ),
-    signalStage(stimBank, "experiment_end", triggers.experiment_end, trialIndex++)
+      stimBank.get_and_format(demo ? "demo_good_bye" : "good_bye", formatSummary(rows, Number(settings.analysis_window))) as StimSpec
+    )
   );
+  // The shared runner compiles the entire timeline before either check is answered.
+  for (const trial of trials) {
+    for (const stage of trial.units) {
+      const predicate = stage.when;
+      if (predicate === undefined) stage.when = () => !failed;
+      else if (typeof predicate === "function") {
+        stage.when = (snapshot, runtime) => !failed && predicate(snapshot, runtime);
+      } else throw new Error("Unsupported check gate predicate");
+    }
+  }
+  const failure = waitScreen(stimBank, "check_failed", trialIndex++, "check_failed");
+  failure.units[0].when = () => failed;
+  trials.push(failure, signalStage(stimBank, "experiment_end", triggers.experiment_end, trialIndex++));
   return trials;
 }
 
@@ -165,8 +189,8 @@ export async function main(root: HTMLElement) {
   return mountTaskApp({
     root,
     task_id: TASK_ID,
-    task_name: "Visuomotor Rotation Adaptation",
-    task_description: "Browser companion for canonical T000105: 30 veridical reaches, 54 reaches with a counterbalanced 45° cursor rotation, and 6 no-feedback aftereffect reaches.",
+    task_name: "快速移动任务",
+    task_description: "使用鼠标或触控板，使白点快速切过蓝色目标。",
     settings,
     subInfo: new SubInfo(parsed.subform_config),
     stimBank,

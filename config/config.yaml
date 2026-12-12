@@ -34,14 +34,17 @@ task:
   plan_seed: 105105
   delta: 0.0
   phase_order: [instruction, comprehension_check, homing, start_hold, reach, too_slow, attention_check, adaptation_instruction, aftereffect_instruction, good_bye]
+timing:
   start_hold_duration: 0.50
   movement_deadline: 0.50
   endpoint_freeze_duration: 0.05
   too_slow_duration: 0.75
   check_deadline: 30.0
-timing: {}
 stimuli:
-  instruction: {type: text, font: SimHei, text: "视觉运动旋转适应任务\n\n每次先把白色圆点移回中央白环，并稳定停留。蓝色目标出现后，请用鼠标或触控板快速移动白点，让白点切过蓝色目标。\n\n每次移动后都回到中央。请以快速、准确为目标；不要点击鼠标。\n\n按【空格键】继续。", color: white, height: 0.56, wrapWidth: 25, pos: [0, 0]}
+  demo_instruction: {type: text, font: SimHei, text: "快速移动演示（6 次）\n\n将白点移回中央白环并停住。出现蓝色目标后，快速移动白点切过蓝色目标，不要点击。每次移动后回到中央。\n\n按【空格键】继续。", color: white, height: 0.56, wrapWidth: 25, pos: [0, 0]}
+  demo_good_bye: {type: text, font: SimHei, text: "演示结束，已记录 {trial_count} 次移动。\n演示数据不用于正式分析。按【空格键】退出。", color: white, height: 0.58, wrapWidth: 24, pos: [0, 0]}
+  check_failed: {type: text, font: SimHei, text: "未通过检查，任务结束。按【空格键】退出。", color: white, height: 0.58, wrapWidth: 24, pos: [0, 0]}
+  instruction: {type: text, font: SimHei, text: "快速移动任务\n\n每次先把白色圆点移回中央白环，并稳定停留。蓝色目标出现后，请用鼠标或触控板快速移动白点，让白点切过蓝色目标。\n\n每次移动后都回到中央。请以快速、准确为目标；不要点击鼠标。\n\n按【空格键】继续。", color: white, height: 0.56, wrapWidth: 25, pos: [0, 0]}
   comprehension_check: {type: text, font: SimHei, text: "请选择正确说法\n\n按【A】：我要找到能让白点到达蓝色目标的移动方向。\n\n按【B】：无论白点如何移动，我都始终直接朝蓝色目标移动。", color: white, height: 0.58, wrapWidth: 25, pos: [0, 0]}
   attention_check: {type: text, font: SimHei, text: "注意检查\n\n请按字母【B】继续。", color: white, height: 0.72, wrapWidth: 20, pos: [0, 0]}
   adaptation_instruction: {type: text, font: SimHei, text: "继续任务\n\n目标不变：快速移动鼠标，让白色圆点切过蓝色目标。\n\n按【空格键】继续。", color: white, height: 0.62, wrapWidth: 23, pos: [0, 0]}

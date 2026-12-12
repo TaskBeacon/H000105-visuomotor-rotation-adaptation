@@ -20,7 +20,7 @@ function settings(): SettingsView {
     target_angles_deg: [0, 45, 90, 135, 180, 225, 270, 315],
     rotation_magnitude_deg: 45, target_distance_deg: 6, marker_radius_deg: 0.25,
     search_visibility_radius_deg: 2, reaction_threshold_deg: 1,
-    attention_check_after_trial: 10, analysis_window: 10, overall_seed: 105105,
+    attention_check_after_trial: 10, analysis_window: 10, overall_seed: 105105, plan_seed: 105105,
     start_hold_duration: 0.5, movement_deadline: 0.5,
     endpoint_freeze_duration: 0.05, too_slow_duration: 0.75, check_deadline: 30
   }) as SettingsView;
@@ -37,6 +37,8 @@ function settings(): SettingsView {
 }
 
 const bank = new StimBank({
+  demo_instruction: { type: "text", text: "demo" }, demo_good_bye: { type: "text", text: "done" },
+  check_failed: { type: "text", text: "stop" },
   blank: { type: "text", text: "" }, instruction: { type: "text", text: "instruction" },
   comprehension_check: { type: "text", text: "check" }, attention_check: { type: "text", text: "press b" },
   adaptation_instruction: { type: "text", text: "adapt" }, aftereffect_instruction: { type: "text", text: "after" },
@@ -53,6 +55,37 @@ const rotated: ReachSpec = {
 };
 
 describe("H000105 visuomotor rotation adaptation", () => {
+  it("limits demo reaches and stops all later reaches when a check fails", () => {
+    const trials = buildTrials(settings(), bank, { subject_id: 123, preview_mode: "demo" });
+    const rows = trials.filter((trial) => !trial.exclude_from_reduced);
+    expect(rows.map((trial) => trial.condition)).toEqual(
+      ["baseline", "baseline", "adaptation", "adaptation", "aftereffect", "aftereffect"]);
+    expect(rows[0].trial_state).toMatchObject({
+      subject_id: "123", run_mode: "demo", synthetic_fixture: true, schedule_seed: 105105
+    });
+    const check = trials.find((trial) => trial.condition === "attention_check")!;
+    const runtime = { getReducedRows: () => [], sumReducedField: () => 0 };
+    const snapshot = { ...check, units: { attention_check: { response: "a" } } };
+    const gate = rows[1].units[0].when;
+    if (typeof gate !== "function") throw new Error("Missing check gate");
+    expect(gate(snapshot, runtime)).toBe(true);
+    check.finalizers[0](snapshot, runtime, { setTrialState: () => {}, getUnitState: () => null });
+    expect(gate(snapshot, runtime)).toBe(false);
+    expect(rows.every((trial) => trial.omit_if_empty)).toBe(true);
+    expect(buildTrials(settings(), bank, { subject_id: 123 }).filter((trial) => !trial.exclude_from_reduced)[0]
+      .trial_state).toMatchObject({ run_mode: "human", synthetic_fixture: false });
+  });
+
+  it("keeps missing baseline null and excludes outliers within fixed trial windows", () => {
+    const current = { ...rotated, completed: true, hand_angle_deg: 250 };
+    expect(analyzeReachRow(current, [])).toMatchObject({ baseline_bias_deg: null, baseline_corrected_angle_deg: null });
+    const rows = [null, 8, 28, null].map((value) => ({
+      analysis_phase: "adaptation", baseline_corrected_angle_deg: value, outlier: value === null
+    }));
+    expect(summarizePhases(rows, 2)).toMatchObject({ early_adaptation_deg: 8, late_adaptation_deg: 28 });
+    expect(summarizePhases(rows, 1).early_adaptation_deg).toBeNull();
+  });
+
   it("matches Python participant assignments exactly", () => {
     expect(participantAssignment("123", 105105, [0, 45, 90, 135, 180, 225, 270, 315], 45))
       .toEqual({ target_angle_deg: 225, rotation_deg: -45 });
